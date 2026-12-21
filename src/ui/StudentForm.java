@@ -1,22 +1,30 @@
 package ui;
 
+import logic.PerformanceCalculator;
+
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
+import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.net.URL;
 
 public class StudentForm extends JFrame {
+    // Colours
     private final Color DARK_BLUE = new Color(20, 50, 130);
     private final Color GOLD = new Color(255, 200, 0);
     private final Color LIGHT_BLUE = new Color(230, 240, 255);
-    private final Color PAGE_RED = new Color(245,248, 255);
     private final Color PAGE_BG = new Color(240, 240, 240);
-    private JTextField nameField, assessmentField, schoolField;
-    private JComboBox<String> gradeBox, countyBox;
+
+    // subjects and marks boxes
     private final String[] subjects = {"English", "Kiswahili", "Mathematics", "Integrated Science", "Social Studies", "Creative Arts", "Religious Education"};
     private final JTextField[] markFields = new JTextField[subjects.length];
+
+    // components used by the buttons
+    private JTextField nameField, assessmentField, schoolField;
+    private JComboBox<String> gradeBox, countyBox;
     private JButton calculatorButton, averageButton, levelsButton, clearButton, exitButton;
     private JTextField totalField, averageField, overallField;
+    private DefaultTableModel tableModel;
 
     public StudentForm() {          // Constructor
         setTitle("Student Performance Analyzer");
@@ -33,20 +41,10 @@ public class StudentForm extends JFrame {
         add(body, BorderLayout.CENTER);
         body.add(createDetailsAndMarks());
         body.add(createButtonPanel());
+        body.add(createResultsPanel());
+        addButtonActions();
     }
 
-//    private JPanel createHeader() {
-//        JPanel header = new JPanel();                       // a new, empty panel
-//        header.setBackground(DARK_BLUE);                    // fill it with dark blue
-//        header.setPreferredSize(new Dimension(950, 130));   // 130 pixels high
-//
-//        JLabel schoolName = new JLabel("MWANGAZA PRIMARY SCHOOL", SwingConstants.CENTER);
-//        schoolName.setFont(new Font("Segoe UI", Font.BOLD, 32));
-//        schoolName.setForeground(Color.WHITE);
-//        header.add(schoolName);
-//
-//        return header;                                      // give the finished panel back
-//    }
 
     private JPanel createHeader() {
         JPanel header = new JPanel(new BorderLayout(20, 0));            // 20px gap btn logo and titles
@@ -199,5 +197,141 @@ public class StudentForm extends JFrame {
         return panel;
     }
 
+    private JTextField makeResultField(Color background, Color textColour, int size) {
+        JTextField field = new JTextField();
+        field.setEditable(false);
+        field.setHorizontalAlignment(JTextField.CENTER);
+        field.setFont(new Font("Segoe UI", Font.BOLD, size));
+        field.setBackground(background);
+        field.setForeground(textColour);
+        field.setBorder(BorderFactory.createLineBorder(new Color(120, 150, 200), 1));
 
+        return field;
+    }
+
+    // The totals panel and the section
+    private JPanel createResultsPanel() {
+        JPanel section = new JPanel(new GridLayout(1, 2, 20, 0));
+        section.setBackground(LIGHT_BLUE);
+        section.setBorder(BorderFactory.createCompoundBorder(
+                sectionBorder("Result Summary"), BorderFactory.createEmptyBorder(5, 15, 10, 15)
+        ));
+        JPanel totals = new JPanel(new GridLayout(3, 2, 10, 18));
+        totals.setBackground(new Color(255, 248, 225));
+        totals.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(230, 210, 150), 1),
+                BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        ));
+
+        totalField = makeResultField(new Color(215, 230, 255), DARK_BLUE, 22);
+        averageField = makeResultField(new Color(215, 230, 255), DARK_BLUE, 22);
+        overallField = makeResultField(new Color(215, 245, 210), new Color(30, 120, 40), 15);
+
+        totals.add(makeLabel("Total Marks:"));              totals.add(totalField);
+        totals.add(makeLabel("Average Marks:"));            totals.add(averageField);
+        totals.add(makeLabel("Overall Performance:"));      totals.add(overallField);
+
+        // performance table
+        tableModel = new DefaultTableModel(new String[] {"subject", "Performance Level"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        JTable table = new JTable(tableModel);
+        table.setRowHeight(24);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 15));
+        table.getTableHeader().setBackground(new Color(190, 215, 250));
+        table.setGridColor(new Color(120, 140, 170));
+
+        JScrollPane tableScroll = new JScrollPane(table);           //shows the column headings
+        tableScroll.setPreferredSize(new Dimension(420, 210));
+
+        section.add(totals);
+        section.add(tableScroll);
+        return section;
+    }
+
+    // Reading and checking the marks
+    private int[] readMarks() {
+        int[] marks = new int[subjects.length];
+        for (int i = 0; i < subjects.length; i++) {
+            String text = markFields[i].getText().trim();
+            try {
+                marks[i] = Integer.parseInt(text);
+            } catch (NumberFormatException ex) {
+                showError(subjects[i] + "mark must be a whole number.", i);
+                return null;
+            }
+            if (marks[i] < 0 || marks[i] > 100) {
+                showError(subjects[i] + "mark mut be between 0 and 100.", i);
+                return null;
+            }
+        }
+        return marks;
+    }
+
+    private void showError(String message, int index) {
+        JOptionPane.showMessageDialog(this, message, "Invalid Mark", JOptionPane.ERROR_MESSAGE);
+        markFields[index].requestFocus();
+    }
+
+    // Button actions
+    private void addButtonActions() {
+        // The calculate total button
+        calculatorButton.addActionListener(e -> {
+            int[] marks = readMarks();
+            if (marks == null) return;
+            int total = PerformanceCalculator.total(marks);
+            totalField.setText(String.valueOf(total));
+        });
+
+        // The average button
+        averageButton.addActionListener(e -> {
+            int[] marks = readMarks();
+            if (marks == null) return;
+            double average = PerformanceCalculator.average(marks);
+            averageField.setText(String.format("%.1f%%", average));
+            overallField.setText(PerformanceCalculator.level(average));
+        });
+
+        // The display levels button
+        levelsButton.addActionListener(e -> {
+            int[] marks = readMarks();
+            if (marks == null) return;
+            tableModel.setRowCount(0);
+            for(int i = 0; i < subjects.length; i++) {
+                String level = PerformanceCalculator.level(marks[i]);
+                tableModel.addRow(new Object[] {subjects[i], level});
+            }
+        });
+
+        // Exit button
+        exitButton.addActionListener(e -> {
+            int answer = JOptionPane.showConfirmDialog(this, "So you want to exit?",
+                    "Exit", JOptionPane.YES_NO_OPTION);
+            if (answer == JOptionPane.YES_OPTION) {
+                System.exit(0);
+            }
+        });
+
+        // Clear button
+        clearButton.addActionListener(e -> {
+            nameField.setText("");
+            assessmentField.setText("");
+            gradeBox.setSelectedIndex(0);
+            countyBox.setSelectedIndex(0);
+            for (JTextField field : markFields) {
+                field.setText("");
+            }
+            totalField.setText("");
+            averageField.setText("");
+            overallField.setText("");
+            tableModel.setRowCount(0);                  // remove all table rows
+            nameField.requestFocus();                   // place the cursor in the name box
+        });
+
+
+    }
 }
