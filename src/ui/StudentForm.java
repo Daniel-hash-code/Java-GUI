@@ -22,7 +22,7 @@ public class StudentForm extends JFrame {
     // components used by the buttons
     private JTextField nameField, assessmentField, schoolField;
     private JComboBox<String> gradeBox, countyBox;
-    private JButton calculatorButton, averageButton, levelsButton, clearButton, exitButton;
+    private JButton calculatorButton, averageButton, levelsButton, clearButton, printButton, exitButton;
     private JTextField totalField, averageField, overallField;
     private DefaultTableModel tableModel;
 
@@ -115,7 +115,7 @@ public class StudentForm extends JFrame {
 
         // Grade and County Dropdowns
         gradeBox = new JComboBox<>(new String[] {"Grade 4", "Grade 5", "Grade 6", "Grade 7"});
-        gradeBox.setFont(new Font("Poppins", Font.PLAIN, 15));
+        gradeBox.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         gradeBox.setSelectedIndex(2);
         panel.add(makeLabel("Grade:"));
         panel.add(gradeBox);
@@ -125,7 +125,7 @@ public class StudentForm extends JFrame {
         panel.add(schoolField);
 
         countyBox = new JComboBox<>(new String[]{"Nyeri", "Kiambu", "Nairobi", "Murang'a", "Kirinyaga"});
-        countyBox.setFont(new Font("Poppins", Font.PLAIN, 15));
+        countyBox.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         panel.add(makeLabel("County:"));
         panel.add(countyBox);
 
@@ -178,20 +178,22 @@ public class StudentForm extends JFrame {
     }
 
     private JPanel createButtonPanel() {
-        JPanel panel = new JPanel(new GridLayout(1, 5, 14, 0));         // 1 row, 5 columns/buttons
+        JPanel panel = new JPanel(new GridLayout(1, 6, 10, 0));         // 1 row, 5 columns/buttons
         panel.setOpaque(false);
         panel.setBorder(BorderFactory.createEmptyBorder(14, 0, 14, 0));
 
         calculatorButton = makeButton("Calculate Total:", new Color(40, 150, 60));
         averageButton = makeButton("Show Average:", new Color(25, 100, 200));
-        levelsButton = makeButton("Display Levels", new Color(110, 50, 170));
-        clearButton = makeButton("Clear", new Color(100, 115, 135));
-        exitButton = makeButton("Exit", new Color(200, 30, 30));
+        levelsButton = makeButton("Display Levels:", new Color(110, 50, 170));
+        clearButton = makeButton("Clear:", new Color(100, 115, 135));
+        printButton = makeButton("Print Report:", new Color(255, 165, 0));
+        exitButton = makeButton("Exit:", new Color(240, 35, 30));
 
         panel.add(calculatorButton);
         panel.add(averageButton);
         panel.add(levelsButton);
         panel.add(clearButton);
+        panel.add(printButton);
         panel.add(exitButton);
 
         return panel;
@@ -232,7 +234,7 @@ public class StudentForm extends JFrame {
         totals.add(makeLabel("Overall Performance:"));      totals.add(overallField);
 
         // performance table
-        tableModel = new DefaultTableModel(new String[] {"subject", "Performance Level"}, 0) {
+        tableModel = new DefaultTableModel(new String[] {"Subject", "Performance Level"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -261,11 +263,11 @@ public class StudentForm extends JFrame {
             try {
                 marks[i] = Integer.parseInt(text);
             } catch (NumberFormatException ex) {
-                showError(subjects[i] + "mark must be a whole number.", i);
+                showError(subjects[i] + " mark must be a whole number.", i);
                 return null;
             }
             if (marks[i] < 0 || marks[i] > 100) {
-                showError(subjects[i] + "mark mut be between 0 and 100.", i);
+                showError(subjects[i] + " mark mut be between 0 and 100.", i);
                 return null;
             }
         }
@@ -330,6 +332,31 @@ public class StudentForm extends JFrame {
             overallField.setText("");
             tableModel.setRowCount(0);                  // remove all table rows
             nameField.requestFocus();                   // place the cursor in the name box
+        });
+
+        // Print Report Button
+        printButton.addActionListener(e -> {
+            if(nameField.getText().trim().isEmpty()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Please enter the candidate name.",
+                        "Missing Candidate Name",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                nameField.requestFocus();
+                return;
+            }
+            int[] marks = readMarks();
+            if(marks == null) return;
+
+            int total = PerformanceCalculator.total(marks);
+            double average = PerformanceCalculator.average(marks);
+            String performance = PerformanceCalculator.level(average);
+            String report = "STUDENT PERFORMANCE REPORT\n"
+                    + "Candidate Name:" + nameField.getText().trim() + "\n"
+                    + "Total Marks:" + total + "\n" + "Average Marks:" + String.format("%.2f%%", average) + "\n"
+                    + "Overall Performance:" + performance;
+            JOptionPane.showMessageDialog(this, report, "Student Report", JOptionPane.INFORMATION_MESSAGE);
         });
 
 
