@@ -295,6 +295,16 @@ public class StudentForm extends JFrame {
     private void addButtonActions() {
         // The calculate total button
         calculatorButton.addActionListener(e -> {
+            if(nameField.getText().trim().isEmpty()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Please enter the candidate name.",
+                        "Missing Candidate Name",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                nameField.requestFocus();
+                return;
+            }
             int[] marks = readMarks();
             if (marks == null) return;
             int total = PerformanceCalculator.total(marks);
