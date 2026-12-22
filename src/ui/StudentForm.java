@@ -23,12 +23,12 @@ public class StudentForm extends JFrame {
     private JTextField nameField, assessmentField, schoolField;
     private JComboBox<String> gradeBox, countyBox;
     private JButton calculatorButton, averageButton, levelsButton, clearButton, printButton, exitButton;
-    private JTextField totalField, averageField, overallField;
+    private JTextField totalField, highestMarkField, averageField, overallField;
     private DefaultTableModel tableModel;
 
     public StudentForm() {          // Constructor
         setTitle("Student Performance Analyzer");
-        setSize(950, 760);
+        setSize(950, 800);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
@@ -230,7 +230,7 @@ public class StudentForm extends JFrame {
         section.setBorder(BorderFactory.createCompoundBorder(
                 sectionBorder("Result Summary"), BorderFactory.createEmptyBorder(5, 15, 10, 15)
         ));
-        JPanel totals = new JPanel(new GridLayout(3, 2, 10, 18));
+        JPanel totals = new JPanel(new GridLayout(4, 2, 10, 18));
         totals.setBackground(new Color(255, 248, 225));
         totals.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(230, 210, 150), 1),
@@ -240,10 +240,16 @@ public class StudentForm extends JFrame {
         totalField = makeResultField(new Color(215, 230, 255), DARK_BLUE, 22);
         averageField = makeResultField(new Color(215, 230, 255), DARK_BLUE, 22);
         overallField = makeResultField(new Color(215, 245, 210), new Color(30, 120, 40), 15);
+        highestMarkField = makeResultField(new Color(255, 230, 180), new Color(160, 90, 0), 22);
 
-        totals.add(makeLabel("Total Marks:"));              totals.add(totalField);
-        totals.add(makeLabel("Average Marks:"));            totals.add(averageField);
-        totals.add(makeLabel("Overall Performance:"));      totals.add(overallField);
+        totals.add(makeLabel("Total Marks:"));
+        totals.add(totalField);
+        totals.add(makeLabel("Highest Mark:"));
+        totals.add(highestMarkField);
+        totals.add(makeLabel("Average Marks:"));
+        totals.add(averageField);
+        totals.add(makeLabel("Overall Performance:"));
+        totals.add(overallField);
 
         // performance table
         tableModel = new DefaultTableModel(new String[] {"Subject", "Performance Level"}, 0) {
@@ -308,7 +314,9 @@ public class StudentForm extends JFrame {
             int[] marks = readMarks();
             if (marks == null) return;
             int total = PerformanceCalculator.total(marks);
+            int highest = PerformanceCalculator.highest(marks);
             totalField.setText(String.valueOf(total));
+            highestMarkField.setText(String.valueOf(highest));
         });
 
         // The average button
@@ -316,7 +324,9 @@ public class StudentForm extends JFrame {
             int[] marks = readMarks();
             if (marks == null) return;
             double average = PerformanceCalculator.average(marks);
+            int highest = PerformanceCalculator.highest(marks);
             averageField.setText(String.format("%.1f%%", average));
+            highestMarkField.setText(String.valueOf(highest));
             String performance = PerformanceCalculator.level(average);
             updateOverallPerformance(performance);
         });
@@ -351,6 +361,7 @@ public class StudentForm extends JFrame {
                 field.setText("");
             }
             totalField.setText("");
+            highestMarkField.setText("");
             averageField.setText("");
             overallField.setText("");
             tableModel.setRowCount(0);                  // remove all table rows
@@ -374,11 +385,14 @@ public class StudentForm extends JFrame {
 
             int total = PerformanceCalculator.total(marks);
             double average = PerformanceCalculator.average(marks);
+            int highest = PerformanceCalculator.highest(marks);
             String performance = PerformanceCalculator.level(average);
             updateOverallPerformance(performance);
             String report = "STUDENT PERFORMANCE REPORT\n"
                     + "Candidate Name:" + nameField.getText().trim() + "\n"
-                    + "Total Marks:" + total + "\n" + "Average Marks:" + String.format("%.2f%%", average) + "\n"
+                    + "Total Marks:" + total + "\n"
+                    + "Average Marks:" + String.format("%.2f%%", average) + "\n"
+                    + "Highest Mark:"+ highest + "\n"
                     + "Overall Performance:" + performance;
             JOptionPane.showMessageDialog(this, report, "Student Report", JOptionPane.INFORMATION_MESSAGE);
         });

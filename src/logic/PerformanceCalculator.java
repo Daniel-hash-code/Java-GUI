@@ -15,6 +15,17 @@ public class PerformanceCalculator {
         return (double) total(marks) / marks.length;
     }
 
+    // returns the highrst mark in the array
+    public static int highest(int[] marks) {
+        int highestMark = marks[0];
+        for(int mark:marks) {
+            if(mark > highestMark) {
+                highestMark = mark;
+            }
+        }
+        return highestMark;
+    }
+
     // return the performance level for a mark
     public static String level(double mark) {
         if (mark >= 78) {
