@@ -121,6 +121,7 @@ public class StudentForm extends JFrame {
         panel.add(gradeBox);
 
         schoolField = makeTextField("MWANGAZA PRIMARY SCHOOL");
+        schoolField.setCaretPosition(0);
         panel.add(makeLabel("School:"));
         panel.add(schoolField);
 
@@ -168,7 +169,8 @@ public class StudentForm extends JFrame {
         JButton button = new JButton(text);
         button.setBackground(colour);                               // button colour
         button.setForeground(Color.WHITE);                          // text colour
-        button.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        button.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        button.setMargin(new Insets(4,5,4,5));
         button.setFocusPainted(false);                              // no dotted box after clicking
         button.setOpaque(true);                                     // paint the background colour
         button.setBorderPainted(false);                             // remove the grey edge
@@ -209,6 +211,16 @@ public class StudentForm extends JFrame {
         field.setBorder(BorderFactory.createLineBorder(new Color(120, 150, 200), 1));
 
         return field;
+    }
+
+    // Update the overall performance field and its colour
+    private void updateOverallPerformance(String performance) {
+        overallField.setText(performance);
+        if(performance.equals("Below Expectation") || performance.equals("Approaching Expectation")) {
+            overallField.setBackground(new Color(255, 90, 90));
+        } else {
+            overallField.setBackground(new Color(100,255,100));
+        }
     }
 
     // The totals panel and the section
@@ -295,7 +307,8 @@ public class StudentForm extends JFrame {
             if (marks == null) return;
             double average = PerformanceCalculator.average(marks);
             averageField.setText(String.format("%.1f%%", average));
-            overallField.setText(PerformanceCalculator.level(average));
+            String performance = PerformanceCalculator.level(average);
+            updateOverallPerformance(performance);
         });
 
         // The display levels button
@@ -352,6 +365,7 @@ public class StudentForm extends JFrame {
             int total = PerformanceCalculator.total(marks);
             double average = PerformanceCalculator.average(marks);
             String performance = PerformanceCalculator.level(average);
+            updateOverallPerformance(performance);
             String report = "STUDENT PERFORMANCE REPORT\n"
                     + "Candidate Name:" + nameField.getText().trim() + "\n"
                     + "Total Marks:" + total + "\n" + "Average Marks:" + String.format("%.2f%%", average) + "\n"
